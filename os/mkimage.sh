@@ -8,12 +8,19 @@ set -euo pipefail
 STOCK=backup-device/partitions/recovery_ramdisk.img
 META=scratch_rr                       # unpacked stock header dir (bootimg.meta)
 
-bash os/build.sh                      # compile alm-init
+bash os/build.sh                      # compile alm-init (freestanding PID1)
 
-# 1. stage ramdisk: /init + pseudo-fs mountpoints
+# compile the animated boot UI (arm64 static bionic, reuses gfx/logo/splash)
+NDK=tools/sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/windows-x86_64/bin
+"$NDK/clang.exe" --target=aarch64-linux-android21 -O2 -static -Wall -Wno-unused-function \
+	-Ios/ui os/boot/splash.c os/ui/gfx.c os/ui/logo.c -o os/out/alm-splash -lm
+"$NDK/llvm-strip.exe" os/out/alm-splash
+
+# 1. stage ramdisk: /init (mounts, execs splash) + /alm-splash + mountpoints
 rm -rf os/out/ramdisk
-mkdir -p os/out/ramdisk/dev/pts os/out/ramdisk/proc os/out/ramdisk/sys
+mkdir -p os/out/ramdisk/dev/pts os/out/ramdisk/proc os/out/ramdisk/sys os/out/ramdisk/res/fonts
 cp os/out/alm-init os/out/ramdisk/init
+cp os/out/alm-splash os/out/ramdisk/alm-splash
 
 # 2. pack newc cpio.gz
 python tools/cpio_ramdisk.py pack os/out/ramdisk os/out/ramdisk.new

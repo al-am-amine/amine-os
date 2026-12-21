@@ -19,6 +19,7 @@
 #define SYS_mkdirat  34
 #define SYS_ioctl    29
 #define SYS_mmap     222
+#define SYS_execve   221
 #define SYS_nanosleep 101
 #define SYS_reboot   142
 
@@ -92,6 +93,15 @@ void _start(void)
 	mount("devpts", "/dev/pts", "devpts");
 
 	kmsg("al-am-amine-os: stage1 init alive — pseudo-filesystems mounted\n");
+
+	/* Hand off to the animated boot UI (bionic-static arm64, reuses gfx/logo).
+	 * If it is missing or fails, fall through to the solid-colour fallback. */
+	{
+		char *argv[] = { (char *)"/alm-splash", 0 };
+		char *envp[] = { 0 };
+		sys6(SYS_execve, (long)"/alm-splash", (long)argv, (long)envp, 0, 0, 0);
+		kmsg("al-am-amine-os: exec /alm-splash FAILED — solid-colour fallback\n");
+	}
 
 	/* Visible proof of boot: fill the framebuffer with the brand colour.
 	 * Display on this device is fbdev (/dev/fb0, confirmed by probe). */
