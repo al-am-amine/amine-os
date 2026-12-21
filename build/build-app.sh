@@ -18,18 +18,30 @@ echo "2/6 aapt2 link"
   --manifest "$APP/AndroidManifest.xml" \
   --java "$OUT/gen" "$OUT/res.zip" --auto-add-overlay
 
+echo "2b/6 NDK compile libamineterm.so (arm64)"
+NDK=$(ls -d "$SDK"/ndk/*/ 2>/dev/null | head -1)
+CC=$(ls "$NDK"toolchains/llvm/prebuilt/*/bin/aarch64-linux-android28-clang 2>/dev/null | head -1)
+mkdir -p "$OUT/lib/arm64-v8a"
+"$CC" -shared -fPIC -O2 -o "$OUT/lib/arm64-v8a/libamineterm.so" "$APP/jni/term.c" -llog
+
 echo "3/6 javac"
 find "$APP/src" "$OUT/gen" -name '*.java' | while read -r f; do cygpath -w "$f"; done > "$OUT/srcs.txt"
 AJAR_W=$(cygpath -w "$AJAR"); OBJ_W=$(cygpath -w "$OUT/obj")
-"$JC" -source 17 -target 17 -cp "$AJAR_W" -d "$OBJ_W" @"$(cygpath -w "$OUT/srcs.txt")"
+# -g:none strips debug attrs: build-tools 34 d8 (8.2.2-dev) NPEs on their null
+# source/line strings when dexing inner classes. No debug info in release dex.
+"$JC" -g:none -source 17 -target 17 -cp "$AJAR_W" -d "$OBJ_W" @"$(cygpath -w "$OUT/srcs.txt")"
 
 echo "4/6 d8 -> dex"
-CLASSES=$(find "$OUT/obj" -name '*.class')
-"$BT/d8.bat" --min-api 28 --output "$OUT" $CLASSES --lib "$AJAR"
+# Run d8 via its jar under JAVA_HOME (JDK 17). d8.bat picks `java` from PATH
+# (here JDK 21), under which d8 8.2.2-dev NPEs while dexing. JDK 17 is fine.
+CJARW=$(cygpath -w "$OUT/classes.jar")
+( cd "$OUT/obj" && "$JAVA_HOME/bin/jar" cf "$CJARW" . )
+"$JAVA_HOME/bin/java" -cp "$(cygpath -w "$BT/lib/d8.jar")" com.android.tools.r8.D8 \
+  --min-api 28 --output "$(cygpath -w "$OUT")" "$CJARW" --lib "$AJAR_W"
 
 echo "5/6 package dex into apk + zipalign"
 cp "$OUT/base.apk" "$OUT/amine-os-unsigned.apk"
-( cd "$OUT" && "$JAVA_HOME/bin/jar" uf amine-os-unsigned.apk classes.dex )
+( cd "$OUT" && "$JAVA_HOME/bin/jar" uf amine-os-unsigned.apk classes.dex && "$JAVA_HOME/bin/jar" uf amine-os-unsigned.apk lib/arm64-v8a/libamineterm.so )
 "$BT/zipalign.exe" -f 4 "$OUT/amine-os-unsigned.apk" "$OUT/amine-os-aligned.apk"
 
 echo "6/6 sign (debug key)"

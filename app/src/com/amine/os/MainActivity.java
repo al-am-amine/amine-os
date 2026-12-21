@@ -54,11 +54,8 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(32);
         term.setLayoutParams(lp);
-        term.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, TerminalActivity.class));
-            }
-        });
+        term.setOnClickListener(v ->
+                startActivity(new Intent(MainActivity.this, TerminalActivity.class)));
         root.addView(term);
 
         setContentView(root);

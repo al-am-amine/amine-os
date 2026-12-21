@@ -19,3 +19,5 @@ build/base-kernel/
 *.apk
 linux-rootfs/
 *.tar.gz
+app/libs/
+*.so
