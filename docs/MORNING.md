@@ -8,7 +8,13 @@ while you slept — allow them when prompted.
 ## 0. Phone state
 Phone boots the old GSI now. Keep it on adb (`adb devices` should show it).
 
-## 1. Stage the stock fallback (safety net) — REQUIRED before any flash
+## 1. Fallback & base — ALREADY CAPTURED from the device (no download)
+`adb root` worked, so `backup-device/partitions/` holds the real kernel, recovery,
+vbmeta, dts/dto and the identity partitions, all sha256'd. Our boot builds from
+this and restores from it. Stock firmware is only needed later for a clean
+`system`/`vendor` reset. Legacy stock-firmware route below (optional):
+
+### (optional) stock firmware route
 Download stock firmware **ANE-LX1 C432** (or your exact C-version) UPDATE.APP,
 put it at `firmware-stock\UPDATE.APP`, then:
 ```

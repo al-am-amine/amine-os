@@ -3,16 +3,17 @@
 # Run from fastboot. Touches ONLY the replaceable boot/system partitions, never
 # modem/oeminfo/trustzone/frp.
 param(
-  [string]$FwDir = "$PSScriptRoot\..\firmware-stock",
+  # Default = images dd'd off this device (exact current state).
+  [string]$FwDir = "$PSScriptRoot\..\backup-device\partitions",
   [switch]$All   # also restore recovery_ramdisk + system
 )
 $ErrorActionPreference = "Stop"
 function Die($m){ Write-Host "ERROR: $m" -ForegroundColor Red; exit 1 }
 
-$map = @{ "kernel" = "KERNEL.img" }
+$map = @{ "kernel" = "kernel.img" }
 if ($All) {
-  $map["recovery_ramdisk"] = "RECOVERY_RAMDISK.img"
-  $map["system"]           = "SYSTEM.img"
+  $map["recovery_ramdisk"] = "recovery_ramdisk.img"
+  $map["system"]           = "system.img"
 }
 
 $dev = & fastboot devices 2>&1

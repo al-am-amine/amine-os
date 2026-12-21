@@ -4,7 +4,9 @@
 # fastboot (adb reboot bootloader). Flashes ONLY the kernel partition.
 param(
   [string]$Boot    = "$PSScriptRoot\..\build\out\amine-boot.img",
-  [string]$Fallback= "$PSScriptRoot\..\firmware-stock\KERNEL.img",
+  # Fallback = the exact kernel image we dd'd off this device; restores the
+  # current working boot verbatim if ours bootloops.
+  [string]$Fallback= "$PSScriptRoot\..\backup-device\partitions\kernel.img",
   [switch]$Yes
 )
 $ErrorActionPreference = "Stop"
