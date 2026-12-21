@@ -58,6 +58,23 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(MainActivity.this, TerminalActivity.class)));
         root.addView(term);
 
+        Button wall = new Button(this);
+        wall.setText("Set Live Wallpaper");
+        wall.setAllCaps(false);
+        wall.setTextColor(GOLD);
+        wall.setBackgroundColor(Color.rgb(30, 30, 36));
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        wlp.topMargin = dp(12);
+        wall.setLayoutParams(wlp);
+        wall.setOnClickListener(v -> {
+            Intent i = new Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                    .putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                            new android.content.ComponentName(this, LiveWallpaper.class));
+            startActivity(i);
+        });
+        root.addView(wall);
+
         setContentView(root);
     }
 

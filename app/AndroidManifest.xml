@@ -16,5 +16,13 @@
             </intent-filter>
         </activity>
         <activity android:name=".TerminalActivity" android:exported="false" />
+        <service android:name=".LiveWallpaper" android:exported="true"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper"
+                android:resource="@xml/amine_wallpaper" />
+        </service>
     </application>
 </manifest>
