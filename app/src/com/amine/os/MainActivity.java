@@ -75,6 +75,17 @@ public class MainActivity extends Activity {
         });
         root.addView(wall);
 
+        Button vault = new Button(this);
+        vault.setText("Vault");
+        vault.setAllCaps(false);
+        vault.setTextColor(GOLD);
+        vault.setBackgroundColor(Color.rgb(30, 30, 36));
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        vlp.topMargin = dp(12); vault.setLayoutParams(vlp);
+        vault.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, VaultActivity.class)));
+        root.addView(vault);
+
         setContentView(root);
     }
 
