@@ -103,16 +103,39 @@ int ui_init(void) {
     ndev++;
   }
   if (d) closedir(d);
-  if (access("/res/almdbg", F_OK) == 0) { /* on-screen input diagnostic (debug builds) */
+  if (access("/res/almdbg", F_OK) == 0) { /* on-screen diagnostic (debug builds) */
+    usleep(2000000); /* let alm-usbd finish its sequence first */
     char line[96];
     fill(&U.fb, rgb(10, 12, 18));
+    text_center(&U.fb, 0, 24, 90, "al-am-amine-os diagnostic", rgb(120, 230, 160), 255);
     snprintf(line, sizeof line, "/dev/input %s  nodes=%d  open=%d  fail=%d",
              dbg_dir ? "OK" : "MISSING", dbg_seen, ndev, dbg_fail);
-    text_center(&U.fb, 0, 26, 140, line, rgb(120, 230, 160), 255);
-    for (int i = 0; i < ndev && i < 8; i++)
-      text_center(&U.fb, 0, 22, 190 + i * 40, dbg_name[i], rgb(220, 220, 230), 255);
+    text_center(&U.fb, 0, 22, 150, line, rgb(220, 220, 120), 255);
+    for (int i = 0; i < ndev && i < 6; i++)
+      text_center(&U.fb, 0, 20, 190 + i * 34, dbg_name[i], rgb(200, 200, 215), 255);
+    /* alm-usbd log (why adb did/didn't come up) */
+    int lf = open("/dev/usbd.log", O_RDONLY);
+    if (lf >= 0) {
+      char buf[2048];
+      int rn = read(lf, buf, sizeof buf - 1);
+      close(lf);
+      if (rn > 0) {
+        buf[rn] = 0;
+        int y = 190 + 7 * 34, ln = 0;
+        char *s = buf;
+        for (char *p = buf; *p && ln < 14; p++) {
+          if (*p == '\n') {
+            *p = 0;
+            if (*s) { text_center(&U.fb, 0, 19, y, s, rgb(150, 200, 255), 255); y += 32; ln++; }
+            s = p + 1;
+          }
+        }
+      }
+    } else {
+      text_center(&U.fb, 0, 20, 190 + 7 * 34, "no /dev/usbd.log (alm-usbd did not run)", rgb(255, 150, 150), 255);
+    }
     fb_present(&U.fb);
-    usleep(2500000);
+    usleep(6000000); /* 6 s to photograph */
   }
   U.screen_on = 1;
   U.off_wait_ms = -1;

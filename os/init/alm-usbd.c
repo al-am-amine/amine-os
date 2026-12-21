@@ -23,7 +23,7 @@
 /* ARM64 bionic's static-exe loader rejects a PT_TLS alignment < 64. */
 _Thread_local char __attribute__((aligned(64), used)) alm_tls_align_pad = 1;
 
-static int klog = -1;
+static int klog = -1, flog = -1;
 static void L(const char *fmt, ...) {
   char b[256];
   int n = 0;
@@ -33,6 +33,8 @@ static void L(const char *fmt, ...) {
   n += vsnprintf(b + n, sizeof b - n, fmt, ap);
   va_end(ap);
   if (klog >= 0) { ssize_t w = write(klog, b, n); (void)w; }
+  /* also to a tmpfs file the on-screen diagnostic can read (no adb yet) */
+  if (flog >= 0) { ssize_t w = write(flog, b + 10, n - 10); (void)w; }
 }
 
 /* write a string to a sysfs/configfs attribute; log failures but continue */
@@ -83,6 +85,7 @@ static void loosen_input(void) {
 
 int main(void) {
   klog = open("/dev/kmsg", O_WRONLY | O_CLOEXEC);
+  flog = open("/dev/usbd.log", O_WRONLY | O_CREAT | O_TRUNC, 0644);
   umask(0);
 
   /* 1. configfs */
