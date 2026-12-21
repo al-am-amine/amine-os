@@ -60,7 +60,10 @@ static int udc_name(char *out, size_t cap) {
   return -1;
 }
 
+/* debug-only: open the touch nodes to a non-root adb shell for getevent.
+ * Gated by /res/almdbg so release images never widen these permissions. */
 static void loosen_input(void) {
+  if (access("/res/almdbg", F_OK) != 0) return;
   DIR *d = opendir("/dev/input");
   if (!d) { L("/dev/input MISSING\n"); return; }
   struct dirent *e;

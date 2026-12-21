@@ -21,22 +21,25 @@ mkdir -p os/out/ramdisk/dev/pts os/out/ramdisk/proc os/out/ramdisk/sys \
 cp os/out/alm-init   os/out/ramdisk/init
 cp os/out/alm-splash os/out/ramdisk/alm-splash
 cp os/out/alm-shell  os/out/ramdisk/alm-shell
-cp os/out/alm-usbd   os/out/ramdisk/alm-usbd
 cp "$FONTS"/Roboto-Regular.ttf "$FONTS"/Roboto-Light.ttf "$FONTS"/DroidSansMono.ttf \
          os/out/ramdisk/res/fonts/
 
-# dev USB-adb channel: stock adbd + its linker/libs, configfs+ffs mountpoints,
-# and the host's public key so adbd authorises without an on-screen prompt.
-ADB=scratch_rr/adb
-if [ -f "$ADB/system/bin/adbd" ]; then
+# Dev USB-adb channel -- DEBUG IMAGES ONLY (ALMDBG=1). Release images ship no
+# alm-usbd and no adbd, so alm-init's fork of /alm-usbd just fails harmlessly.
+# adbd runs in its secure default and only authorises keys in /adb_keys (the
+# host key), so the channel is key-gated, not open. The build fails if that key
+# is absent, rather than shipping an unauthenticated adb.
+if [ -n "${ALMDBG:-}" ]; then
+  ADB=scratch_rr/adb
+  [ -f "$ADB/system/bin/adbd" ] || { echo "ALMDBG set but $ADB missing -- run the extractor" >&2; exit 1; }
+  KEY="$HOME/.android/adbkey.pub"
+  [ -f "$KEY" ] || { echo "ALMDBG set but $KEY missing -- adb would be unauthenticated; refusing" >&2; exit 1; }
+  cp os/out/alm-usbd os/out/ramdisk/alm-usbd
   mkdir -p os/out/ramdisk/system/bin os/out/ramdisk/system/lib64 \
            os/out/ramdisk/config os/out/ramdisk/dev/usb-ffs
   cp "$ADB"/system/bin/adbd "$ADB"/system/bin/linker64 os/out/ramdisk/system/bin/
   cp "$ADB"/system/lib64/*.so os/out/ramdisk/system/lib64/
-  KEY="$HOME/.android/adbkey.pub"
-  [ -f "$KEY" ] && cp "$KEY" os/out/ramdisk/adb_keys || echo "WARN: no $KEY -- adb will need manual auth" >&2
-else
-  echo "WARN: $ADB missing -- no adb in image (run the extractor)" >&2
+  cp "$KEY" os/out/ramdisk/adb_keys
 fi
 
 [ -n "${ALMDBG:-}" ] && : > os/out/ramdisk/res/almdbg   # on-screen input diagnostic
