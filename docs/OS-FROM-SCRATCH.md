@@ -20,25 +20,39 @@ Nobody writes a phone kernel from zero; every phone OS (incl. a from-scratch one
 Bare-metal drivers for a Kirin SoC from a schematic is not achievable in any reasonable effort — the SoC has no
 public register docs, and GPU/modem/camera need signed firmware + TrustZone we cannot replace.
 
-**"Not Android at all" IS achievable in exactly one real form: a postmarketOS-style custom Linux** — a real Linux
-system with OUR own init + userland + animated UI, NOT Android, NOT using the old Android system/vendor files.
-That matches Amine's constraint. BUT the hardware reality for THIS exact SoC (hi6250) is the blocker:
+**"Not Android at all" IS achievable — and the old al-am-amine-os already proved the model:** keep the vendor
+**Linux kernel as a driver layer only**, and replace **everything above it** (init = our own PID 1, userland, UI)
+with our own C. No Android init/framework/ART, no Android system/vendor userland files. That is exactly Amine's
+"not Android, not old files," and it means we do NOT build or port a kernel — the hard/locked part stays stock.
 
-- postmarketOS hi6250 status today: **"Boots, no drivers."** CPU SMP / freq / idle work. **Storage, USB, display, GPU: untested.** Device package not yet in pmOS repos. A downstream-kernel port existed but is on hiatus; a mainline port (hi6250-mainline) is early.
-- Realistic outcome of a non-Android Linux here: after heavy work, maybe **boot + display + touch + USB**. **Cellular/modem: almost certainly never** (proprietary, TEE-bound). **Wi-Fi, camera, GPU accel, audio: likely never** without Android's proprietary HAL blobs.
-- So an honest non-Android al-am-amine-os on this phone = a **Linux tech-demo** (screen + touch + terminal + our animated UI), **not a usable daily phone** (no calls, probably no wifi/camera). Weeks of kernel/driver porting, many reflashes.
+Old OS (GT-S7262, armv7, kernel 3.0): ~15k lines static C. alm-init replaces Android init as PID 1; userland in
+/data (updates without flashing). Features: Vault (Argon2i + XChaCha20, monocypher), lock (PIN/password/pattern/
+knock + decoy intruder trap + hidden factory-reset code), BT HID keyboard, dm-crypt SD (dropped here), audio
+(A2DP SBC + Wi-Fi Scream + 10-band DSP EQ), Kali chroot + 58-tool centre, VT100 terminal, Wi-Fi client+hotspot,
+**framebuffer raster UI 60fps (gfx.c/ui.c, stb_truetype, Arabic RTL)**, symbol/emoji search, real power/suspend,
+self-test. Reuse the portable C directly: vault/monocypher, gfx/ui/stb, term, audio DSP, lock, i18n.
 
-**The only way to a FULLY working phone that is "our own system" would be an AOSP-from-source ROM** — but that
-is Android-based and reuses vendor files, which Amine explicitly rejected.
+**Hardware reality on Nova 3e (hi6250), honest:** we keep the stock Android **4.9.148** kernel (Kirin is locked,
+not buildable from source — same as the old design keeping its vendor kernel). What our non-Android userland can
+drive depends on what that kernel exposes via standard Linux interfaces — TO BE MEASURED ON DEVICE (/dev/dri or
+/dev/fb0, /dev/input/event*, /dev/snd, nl80211). Expectation, pending that probe:
+- Likely workable: display (DRM/KMS or fbdev), touch (evdev), USB, terminal, vault, our UI, storage.
+- Maybe: Wi-Fi (nl80211 + wpa_supplicant), audio (tinyalsa/ALSA), Bluetooth (BlueZ) — chips differ from the old phone; needs their firmware, which lives in the stock /vendor (we may load firmware blobs from a kept vendor image; that is firmware, not Android userland).
+- Probably never: cellular/calls (proprietary RIL/modem + TEE), camera, GPU 3D accel.
+So honest ceiling = a real non-Android phone-computer: screen + touch + our animated UI + terminal + Kali + vault,
+likely Wi-Fi/audio, almost certainly no calls/camera. That is far better than "boots, no drivers," because we reuse
+the vendor kernel's in-kernel drivers instead of mainlining.
 
-## 3. Realistic path (if Amine confirms the tech-demo reality)
-Kernel = **ported** (downstream 4.9 Huawei GPL source, or the early hi6250-mainline), not written from scratch.
-From-scratch = our **userland + init + UI**, flashed as our own boot (kernel + our initramfs) + our rootfs, no Android.
-Milestones, each flash-tested, cheapest unknowns first:
-1. Confirm the bootloader boots OUR kernel+initramfs at all → a framebuffer "al-am-amine-os" splash (tests the #1 unknown: display + boot). 
-2. Our init + minimal Linux userland (busybox/Alpine-style) + USB serial console.
-3. Our animated UI on the framebuffer/DRM (no Android, no GSI).
-4. Attempt display/touch/wifi drivers from the downstream kernel; document what works.
-5. Port the old project's features (vault, lock, wipe-by-code) natively; add more.
+## 3. Realistic path (old-OS model, arm64)
+Kernel: **keep stock Nova 3e kernel** (the only vendor part retained; flash our own boot = stock kernel + OUR initramfs).
+From-scratch = our init + userland + UI in C, arm64 (NDK r26d here). Port deltas vs old armv7 OS: build arm64 static;
+display backend fbdev→**DRM/KMS** if that is what the kernel exposes; find the touch evdev node; audio→ALSA/tinyalsa;
+different Wi-Fi/BT chips. Milestones, cheapest unknowns first, each flash-tested (brick OK, test phone):
+0. **Probe (no flash):** adb root → confirm /dev/dri|fb0, /dev/input, /dev/snd, nl80211, userdata block. Decides what is drivable. (device must be connected)
+1. Boot OUR initramfs on the stock kernel → framebuffer "al-am-amine-os" splash (tests boot + display, the #1 unknown).
+2. Our alm-init (PID 1) + minimal C userland + USB serial console.
+3. Our 60fps framebuffer/DRM animated UI (reuse gfx/ui/stb, Arabic RTL).
+4. Bring up touch, then Wi-Fi + audio from the stock kernel; document what works.
+5. Native vault/lock (monocypher), terminal, Kali chroot, + more features. Name: al-am-amine-os.
 
 Sources: postmarketOS hi6250 wiki; Nura wiki huawei-anne; qsardor/android_kernel_huawei_hi6250; Huawei opensource portal; LineageOS anne.
