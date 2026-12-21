@@ -1,3 +1,6 @@
+/* ARM64 bionic's static-executable loader rejects a PT_TLS alignment < 64. */
+_Thread_local char __attribute__((aligned(64), used)) alm_tls_align_pad;
+
 /* alm-audio: AL-AM-AMINE's sound engine.
  *
  *   Bluetooth (A2DP, SBC) --\

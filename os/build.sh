@@ -12,7 +12,9 @@ STRIP="$NDK/llvm-strip.exe"
 mkdir -p os/out
 
 # arm64 static bionic: self-contained, runs on the stock 4.9 kernel without /system.
-CFLAGS="--target=aarch64-linux-android21 -O2 -static -Wall -Wno-unused-function -Ios/src"
+# -fno-emulated-tls: real PT_TLS so the aligned pad in gfx.c/audiod.c raises its
+# alignment to 64, which arm64 bionic's static-exe loader requires (else aborts).
+CFLAGS="--target=aarch64-linux-android21 -O2 -static -fno-emulated-tls -Wall -Wno-unused-function -Ios/src"
 MONO=os/third_party/monocypher/monocypher.c
 SHELL_SRC="os/src/shell.c os/src/ui.c os/src/apps.c os/src/gfx.c os/src/vault.c os/src/vault_app.c
   os/src/hid.c os/src/lock.c os/src/settings.c os/src/settings_app.c os/src/term.c os/src/kbd_app.c

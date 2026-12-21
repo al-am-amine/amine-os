@@ -25,7 +25,9 @@ int main(int argc, char **argv) {
   font_load(0, "/res/fonts/Roboto-Light.ttf");
   font_load(1, "/res/fonts/DroidSansMono.ttf");
   fb_backlight(150);
-  const int W = fb.w, CX = W / 2, CY = 320, LR = 86;
+  /* layout tuned for ~900px tall; centre the group on taller panels */
+  const int VO = fb.h > 900 ? (fb.h - 900) / 2 : 0;
+  const int W = fb.w, CX = W / 2, CY = 320 + VO, LR = 86;
   const uint32_t ORANGE = rgb(64, 156, 255), PURPLE = rgb(112, 122, 255), BLUE = rgb(56, 204, 232);
 
   fb_t bg, mark_dim, mark_glow;
@@ -48,7 +50,7 @@ int main(int argc, char **argv) {
   const char *name = "AL-AM-AMINE";
   const int NL = strlen(name);
   const float FS = 46;
-  int name_w = text_width(0, FS, name), nx = (W - name_w) / 2, ny = 470;
+  int name_w = text_width(0, FS, name), nx = (W - name_w) / 2, ny = 470 + VO;
 
   uint64_t t0 = now_ms();
   for (;;) {
@@ -113,7 +115,7 @@ int main(int argc, char **argv) {
 
     /* boot activity: a light travelling along a hairline */
     if (t > 2.2f) {
-      int bw = W - 160, by = 720;
+      int bw = W - 160, by = 720 + VO;
       rect_a(&fb, 80, by, bw, 1, rgb(52, 62, 80), 255);
       float ph = fmodf((t - 2.2f) * 0.7f, 1.0f);
       int hx = 80 + (int)(ph * (bw + 120)) - 60;

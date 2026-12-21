@@ -1,5 +1,9 @@
 #include "gfx.h"
 
+/* ARM64 bionic's static-executable loader rejects a PT_TLS alignment < 64.
+ * One 64-aligned thread-local raises the segment alignment to satisfy it. */
+_Thread_local char __attribute__((aligned(64), used)) alm_tls_align_pad = 1;
+
 #include <fcntl.h>
 #include <pthread.h>
 #include <sched.h>
