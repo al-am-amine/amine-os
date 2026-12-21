@@ -109,6 +109,7 @@ static void init_palette(void) {
 static cell_t blank(void) { return (cell_t){' ', cfg, cbg, 0}; }
 
 static void clear_line(cell_t *l, int from, int to) {
+  if (from < 0) from = 0;
   for (int x = from; x < to && x < COLS_MAX; x++) l[x] = blank();
 }
 
@@ -200,6 +201,9 @@ static void sgr(void) {
       i += 2;
     } else if ((p == 38 || p == 48) && i + 4 < csi_n && csi_p[i + 1] == 2) { /* truecolor -> nearest cube */
       int r = csi_p[i + 2], g = csi_p[i + 3], b = csi_p[i + 4];
+      r = r < 0 ? 0 : r > 255 ? 255 : r;
+      g = g < 0 ? 0 : g > 255 ? 255 : g;
+      b = b < 0 ? 0 : b > 255 ? 255 : b;
       int idx = 16 + 36 * (r * 5 / 255) + 6 * (g * 5 / 255) + b * 5 / 255;
       if (p == 38) cfg = idx; else cbg = idx;
       i += 4;
@@ -246,7 +250,7 @@ static void csi(char f) {
     case 'M': if (cy >= top && cy <= bot) { int t0 = top; top = cy; scroll_up(cy, bot, P(0, 1)); top = t0; } break;
     case 'S': scroll_up(top, bot, P(0, 1)); break;
     case 'T': scroll_down(top, bot, P(0, 1)); break;
-    case 'P': { int n = P(0, 1); memmove(&scr[cy][cx], &scr[cy][cx + n < cols ? cx + n : cols], sizeof(cell_t) * (cols - cx - n > 0 ? cols - cx - n : 0)); clear_line(scr[cy], cols - n, cols); dirty = 1; break; }
+    case 'P': { int n = P(0, 1); if (n < 0) n = 0; if (n > cols - cx) n = cols - cx; memmove(&scr[cy][cx], &scr[cy][cx + n < cols ? cx + n : cols], sizeof(cell_t) * (cols - cx - n > 0 ? cols - cx - n : 0)); clear_line(scr[cy], cols - n, cols); dirty = 1; break; }
     case '@': { int n = P(0, 1); if (cx + n < cols) memmove(&scr[cy][cx + n], &scr[cy][cx], sizeof(cell_t) * (cols - cx - n)); clear_line(scr[cy], cx, cx + n); dirty = 1; break; }
     case 'X': clear_line(scr[cy], cx, cx + P(0, 1)); dirty = 1; break;
     case 'm': if (csi_priv) break; sgr(); break;
@@ -330,7 +334,7 @@ static void feed(const unsigned char *b, int n) {
       }
     } else if (st == 2) { /* CSI */
       if (c == '?' || c == '>' || c == '=' || c == '<') csi_priv = c;
-      else if (c >= '0' && c <= '9') { if (!csi_n) csi_n = 1; csi_p[csi_n - 1] = csi_p[csi_n - 1] * 10 + (c - '0'); }
+      else if (c >= '0' && c <= '9') { if (!csi_n) csi_n = 1; if (csi_p[csi_n - 1] < 10000) csi_p[csi_n - 1] = csi_p[csi_n - 1] * 10 + (c - '0'); }
       else if (c == ';') { if (!csi_n) csi_n = 1; if (csi_n < 16) csi_n++; }
       else if (c >= 0x40 && c <= 0x7E) { csi(c); st = 0; }
     } else if (st == 3) { /* OSC: ESC ] ... BEL or ST */

@@ -137,6 +137,7 @@ static void reply(uint8_t label, uint8_t id, const uint8_t *p, int n) {
   uint8_t b[64];
   b[0] = label << 4 | 0x02; /* single packet, response accept */
   b[1] = id;
+  if (n < 0 || n > (int)sizeof b - 2) n = 0; /* never overflow b[] from a remote AVDTP payload */
   if (n > 0) memcpy(b + 2, p, n);
   if (write(sig, b, 2 + n) < 0) {}
 }
@@ -144,6 +145,7 @@ static void reject(uint8_t label, uint8_t id, const uint8_t *p, int n) {
   uint8_t b[16];
   b[0] = label << 4 | 0x03;
   b[1] = id;
+  if (n < 0 || n > (int)sizeof b - 2) n = 0; /* never overflow b[] from a remote AVDTP payload */
   if (n > 0) memcpy(b + 2, p, n);
   if (write(sig, b, 2 + n) < 0) {}
 }

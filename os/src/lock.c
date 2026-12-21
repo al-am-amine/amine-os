@@ -285,7 +285,10 @@ static void *kdf_job(void *a) {
   (void)a;
   int r = 0;
   if (mode == L_ENTER || mode == L_OLD) {
-    if (!(mode == L_ENTER && S.guard) && wait_left()) r = -1;
+    /* back-off is always enforced: never run verify() during the wait window,
+     * even with the guard on, so the correct code cannot be confirmed then.
+     * With the guard, a pending wait shows the decoy (r=0) instead of a timer. */
+    if (wait_left()) r = (S.guard && mode == L_ENTER) ? 0 : -1;
     else {
       int n;
       long long t;
