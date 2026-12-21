@@ -53,7 +53,17 @@ def unpack(img, outdir):
         if name == TRAILER:
             break
         manifest.append(f"{mode:o} {uid} {gid} {name}")
-        path = os.path.join(outdir, name)
+        # path-traversal guard: a hostile ramdisk must not escape outdir.
+        if name in (".", "") or name.startswith("/") or name.startswith("\\") \
+           or (len(name) > 1 and name[1] == ":") \
+           or any(p in ("..",) for p in name.replace("\\", "/").split("/")):
+            raise SystemExit(f"unsafe cpio entry name, refusing: {name!r}")
+        base = os.path.realpath(outdir)
+        path = os.path.realpath(os.path.join(base, name))
+        if path != base and not path.startswith(base + os.sep):
+            raise SystemExit(f"cpio entry escapes outdir, refusing: {name!r}")
+        if os.path.islink(path):  # never write through a pre-existing symlink
+            raise SystemExit(f"refusing to write through existing symlink: {path}")
         if statmod.S_ISDIR(mode):
             os.makedirs(path, exist_ok=True)
         elif statmod.S_ISLNK(mode):

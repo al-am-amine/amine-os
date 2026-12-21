@@ -19,7 +19,7 @@ Ported from al-am-amine-os and adapted to Kirin 659 / Android 14 Treble.
 Implemented in `system/overlay/bin/amine-init.sh` (`wipe_check`). Guard rails so
 a stray value can never wipe:
 1. `persist.amine.wipe_armed=1` — set only during explicit setup, off by default.
-2. `persist.amine.duress=1` — set only by the lockscreen hook when the duress
+2. `persist.amine.duress=1` — set by the lockscreen hook with a fresh nonce when the duress
    code is entered.
 3. Both required; the wipe uses the framework `--wipe_data` path (clean
    re-encrypt) rather than a raw partition erase.
