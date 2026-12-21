@@ -17,12 +17,20 @@
 #define SYS_close    57
 #define SYS_mount    40
 #define SYS_mkdirat  34
+#define SYS_ioctl    29
+#define SYS_mmap     222
 #define SYS_nanosleep 101
 #define SYS_reboot   142
 
 #define AT_FDCWD   (-100)
 #define O_WRONLY   1
+#define O_RDWR     2
 #define O_CREAT    0100
+
+/* fbdev */
+#define FBIOGET_VSCREENINFO 0x4600
+#define PROT_RW     3	/* PROT_READ|PROT_WRITE */
+#define MAP_SHARED  1
 
 static long sys6(long n, long a, long b, long c, long d, long e, long f)
 {
@@ -85,8 +93,47 @@ void _start(void)
 
 	kmsg("al-am-amine-os: stage1 init alive — pseudo-filesystems mounted\n");
 
+	/* Visible proof of boot: fill the framebuffer with the brand colour.
+	 * Display on this device is fbdev (/dev/fb0, confirmed by probe). */
+	long fb = sys6(SYS_openat, AT_FDCWD, (long)"/dev/fb0", O_RDWR, 0, 0, 0);
+	if (fb >= 0) {
+		/* fb_var_screeninfo: xres@0, yres@4, bits_per_pixel@24 (u32 each). */
+		unsigned info[40];
+		unsigned xres = 1080, yres = 2280, bpp = 32;	/* fallbacks */
+		if (sys6(SYS_ioctl, fb, FBIOGET_VSCREENINFO, (long)info, 0, 0, 0) == 0) {
+			xres = info[0];
+			yres = info[1];
+			bpp = info[6];
+		}
+		unsigned bytespp = bpp / 8;
+		if (bytespp == 0)
+			bytespp = 4;
+		unsigned long len = (unsigned long)xres * yres * bytespp;
+		long map = sys6(SYS_mmap, 0, (long)len, PROT_RW, MAP_SHARED, fb, 0);
+		if (map > 0) {
+			kmsg("al-am-amine-os: framebuffer mapped — painting splash\n");
+			/* amber 0x00FFBE00 as little-endian BGRA: B=0,G=0xBE,R=0xFF,A=0xFF */
+			if (bytespp == 4) {
+				unsigned *px = (unsigned *)(unsigned long)map;
+				unsigned long n = (unsigned long)xres * yres;
+				for (unsigned long i = 0; i < n; i++)
+					px[i] = 0xFFFFBE00u;
+			} else {
+				/* unknown depth: write raw bytes so the change is still visible */
+				unsigned char *b = (unsigned char *)(unsigned long)map;
+				for (unsigned long i = 0; i < len; i++)
+					b[i] = (i % 3 == 1) ? 0xBE : (i % 3 == 2) ? 0xFF : 0x00;
+			}
+			kmsg("al-am-amine-os: splash painted\n");
+		} else {
+			kmsg("al-am-amine-os: mmap /dev/fb0 FAILED\n");
+		}
+	} else {
+		kmsg("al-am-amine-os: open /dev/fb0 FAILED\n");
+	}
+
 	/* PID 1 must never return (kernel panics if it does). Sleep forever;
-	 * stage 2 (framebuffer splash + UI) will be added after the device probe. */
+	 * stage 2 (real UI, input, terminal) builds on this. */
 	for (;;) {
 		long ts[2] = { 3600, 0 };	/* struct timespec { 1h, 0ns } */
 		sys6(SYS_nanosleep, (long)ts, 0, 0, 0, 0, 0);
