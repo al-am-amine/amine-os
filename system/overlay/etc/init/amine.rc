@@ -1,0 +1,29 @@
+# AMINE OS — init hooks (Treble-friendly: lives in /system/etc/init, loaded by
+# init at boot). Starts our boot orchestrator as a late service so the device
+# boots the stock GKI first-stage, then our userland layers on top.
+#
+# Services here run in the `amine` domain; sepolicy for it ships in
+# system/overlay/etc/selinux (permissive-scoped, see docs/SECURITY.md). Until
+# that policy is loaded the service runs under a stock domain and the watcher
+# that needs no special perms (wipe-by-code via settings observer) still works.
+
+on property:sys.boot_completed=1
+    start amine_boot
+
+service amine_boot /system/bin/amine-init.sh boot
+    class late_start
+    user root
+    group root system
+    oneshot
+    seclabel u:r:shell:s0
+
+# wipe-by-code / duress watcher: polls the secure lock attempt + a magic code
+# channel and, on the configured duress code, triggers a protected wipe.
+service amine_guard /system/bin/amine-init.sh guard
+    class late_start
+    user root
+    group root system
+    disabled
+
+on property:persist.amine.guard=1
+    start amine_guard

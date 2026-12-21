@@ -1,0 +1,13 @@
+# build artifacts / large binaries
+firmware-stock/
+backup-device/
+build/out/
+tools/bin/
+*.img
+*.app
+*.APP
+*.zip
+*.tar.gz
+*.gz
+# keep small sentinels
+!boot/branding/*.png
