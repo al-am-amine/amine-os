@@ -17,3 +17,5 @@ build/work/
 build/base-kernel/
 *.keystore
 *.apk
+linux-rootfs/
+*.tar.gz

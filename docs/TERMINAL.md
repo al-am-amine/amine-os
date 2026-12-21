@@ -25,7 +25,11 @@ no risk to the Android system.
 - `amine-init.sh` ensures `/data/amine/linux` perms on boot.
 - Vault can mount an encrypted overlay for the Linux home (sensitive work).
 
-## Status
+## Status (updated)
+- **Real Alpine Linux 3.21 PROVEN running on the device** via `system/overlay/bin/amine-linux.sh` (root chroot): `apk`, busybox, `uname -sm` = Linux aarch64. Install with `scripts/install-linux.ps1`.
+- App↔Linux bridge: the terminal app runs as a normal app; entering the chroot needs root, so our system ships a restricted root launch path for it (next increment). The Android shell works in the app today.
+
+## Original design
 - Design fixed here. App source + rootfs need the SDK/NDK and a rootfs download
   (gated by auto-mode; allow when prompted). Compilation can also run as a cloud
   job, with the built APK pulled here and installed into the system overlay.
