@@ -1,0 +1,31 @@
+# AMINE OS — real Linux terminal (design)
+
+A first-class feature: a real Linux shell on the phone, ours, not a repackaged
+third-party app.
+
+## Approach
+Two layers, both shipped in our system overlay:
+1. **Terminal app** (`com.amine.terminal`): a native terminal emulator (PTY +
+   a Compose/Canvas view). Reuses the AOSP `Terminal` / `terminal-emulator`
+   building blocks; our UI, our theme (gold/orange), our keybindings. Built with
+   the Android SDK (needs the SDK — a gated download, see MORNING.md).
+2. **Linux userland** (`/data/amine/linux`): a real distro rootfs run via
+   **proot** (no root needed) or chroot (we have root). Default **Alpine**
+   (musl, ~5 MB) like al-am-amine-os; Debian optional. The rootfs tarball is a
+   download (gated) — fetch when allowed, then it is unpacked once on first run.
+
+## Why proot + rootfs (not just a busybox)
+The user wants a *real* Linux: apt/apk, python, gcc, ssh, nmap, etc. A static
+busybox gives a shell but no package manager. proot maps our app's data dir as
+`/` for the guest and fakes root, so `apk add` works with no kernel changes and
+no risk to the Android system.
+
+## Integration points
+- Launcher entry + a quick-tile.
+- `amine-init.sh` ensures `/data/amine/linux` perms on boot.
+- Vault can mount an encrypted overlay for the Linux home (sensitive work).
+
+## Status
+- Design fixed here. App source + rootfs need the SDK/NDK and a rootfs download
+  (gated by auto-mode; allow when prompted). Compilation can also run as a cloud
+  job, with the built APK pulled here and installed into the system overlay.
