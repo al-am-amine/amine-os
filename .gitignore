@@ -21,3 +21,7 @@ linux-rootfs/
 *.tar.gz
 app/libs/
 *.so
+
+# al-am-amine-os build artifacts
+os/out/
+os/init/alm-init
