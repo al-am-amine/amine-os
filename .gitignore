@@ -11,3 +11,9 @@ tools/bin/
 *.gz
 # keep small sentinels
 !boot/branding/*.png
+tools/sdk/
+build/app-out/
+build/work/
+build/base-kernel/
+*.keystore
+*.apk
