@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
-# Build the al-am-amine-os recovery-slot boot image: stock kernel + OUR ramdisk
-# (alm-init as /init). Flashed to the recovery_ramdisk partition so normal boot
-# (system-as-root) stays untouched and restorable. Run from repo root after
-# os/build.sh. Needs the stock recovery header unpacked once into scratch_rr/.
+# Build the al-am-amine-os recovery-slot boot image: stock kernel + OUR ramdisk.
+# Boot chain: /init (alm-init, freestanding PID1) -> /alm-splash (animated boot)
+# -> execs /alm-shell (the launcher + apps). Flashed to the recovery_ramdisk
+# partition so normal boot (system-as-root) stays untouched and restorable.
+# Run from repo root. Fonts come from os/res/fonts (see os/pull-fonts.sh).
 set -euo pipefail
 
 STOCK=backup-device/partitions/recovery_ramdisk.img
 META=scratch_rr                       # unpacked stock header dir (bootimg.meta)
+FONTS=os/res/fonts
 
-bash os/build.sh                      # compile alm-init (freestanding PID1)
+[ -f "$FONTS/Roboto-Regular.ttf" ] || { echo "missing $FONTS/*.ttf -- run os/pull-fonts.sh" >&2; exit 1; }
 
-# compile the animated boot UI (arm64 static bionic, reuses gfx/logo/splash)
-NDK=tools/sdk/ndk/26.3.11579264/toolchains/llvm/prebuilt/windows-x86_64/bin
-"$NDK/clang.exe" --target=aarch64-linux-android21 -O2 -static -Wall -Wno-unused-function \
-	-Ios/ui os/boot/splash.c os/ui/gfx.c os/ui/logo.c -o os/out/alm-splash -lm
-"$NDK/llvm-strip.exe" os/out/alm-splash
+bash os/build.sh                      # alm-init + alm-splash + alm-shell + alm-audio
 
-# 1. stage ramdisk: /init (mounts, execs splash) + /alm-splash + mountpoints
+# 1. stage ramdisk (tmpfs root: /res and /data are writable at runtime)
 rm -rf os/out/ramdisk
-mkdir -p os/out/ramdisk/dev/pts os/out/ramdisk/proc os/out/ramdisk/sys os/out/ramdisk/res/fonts
-cp os/out/alm-init os/out/ramdisk/init
+mkdir -p os/out/ramdisk/dev/pts os/out/ramdisk/proc os/out/ramdisk/sys \
+         os/out/ramdisk/res/fonts os/out/ramdisk/data/alm
+cp os/out/alm-init   os/out/ramdisk/init
 cp os/out/alm-splash os/out/ramdisk/alm-splash
+cp os/out/alm-shell  os/out/ramdisk/alm-shell
+cp "$FONTS"/Roboto-Regular.ttf "$FONTS"/Roboto-Light.ttf "$FONTS"/DroidSansMono.ttf \
+         os/out/ramdisk/res/fonts/
 
-# 2. pack newc cpio.gz
+# 2. pack newc cpio.gz (init + *.sh auto 0755; our binaries need +x too)
 python tools/cpio_ramdisk.py pack os/out/ramdisk os/out/ramdisk.new
 
-# 3. ensure we have the stock recovery header (kernel_sz=0, addrs, page_size, cmdline)
-if [ ! -f "$META/bootimg.meta" ]; then
-	python tools/bootimg.py unpack "$STOCK" "$META"
-fi
+# 3. stock recovery header (kernel_sz=0, addrs, page_size, cmdline)
+[ -f "$META/bootimg.meta" ] || python tools/bootimg.py unpack "$STOCK" "$META"
 : > "$META/kernel.img"                # empty kernel -> ramdisk-only, like stock
 cp os/out/ramdisk.new "$META/ramdisk.new"
 

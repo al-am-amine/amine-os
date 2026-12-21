@@ -25,3 +25,4 @@ app/libs/
 # al-am-amine-os build artifacts
 os/out/
 os/init/alm-init
+os/res/fonts/*.ttf

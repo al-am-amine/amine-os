@@ -135,6 +135,10 @@ int main(int argc, char **argv) {
       if (o) { fwrite(fb.back, 4, (size_t)fb.w * fb.h, o); fclose(o); }
     }
     if (argc > 1 && t > 3.2f) break;          /* "alm-splash FILE": dump a frame, exit */
+    if (argc == 1 && t > 3.6f) {              /* intro done: hand off to the launcher */
+      char *av[] = { (char *)"/alm-shell", 0 };
+      execv("/alm-shell", av);                /* if it is absent, keep pulsing */
+    }
     if (t > 2.8f) usleep(16000);             /* steady state: ~30 fps is plenty for the pulse */
   }
   return 0;
