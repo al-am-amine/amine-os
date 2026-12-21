@@ -44,6 +44,12 @@ if [ "$want" = all ] || [ "$want" = shell ]; then
   "$CLANG" $CFLAGS $SHELL_SRC -o os/out/alm-shell -lm
   "$STRIP" os/out/alm-shell
 fi
+if [ "$want" = all ] || [ "$want" = usbd ]; then
+  echo "[build] alm-usbd (USB adb bring-up for dev)"
+  # shellcheck disable=SC2086
+  "$CLANG" $CFLAGS os/init/alm-usbd.c -o os/out/alm-usbd
+  "$STRIP" os/out/alm-usbd
+fi
 if [ "$want" = all ] || [ "$want" = audio ]; then
   echo "[build] alm-audio (A2DP + DSP daemon)"
   AUDIO_SRC="os/src/audio/audiod.c os/src/audio/a2dp.c os/src/audio/sbc.c os/src/audio/net.c os/src/audio/dsp.c os/src/audio/out.c os/src/power.c"

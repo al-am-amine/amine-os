@@ -109,7 +109,9 @@ def pack(srcdir, out, use_gzip=True):
             rel = os.path.relpath(p, srcdir).replace("\\", "/")
             with open(p, "rb") as fh:
                 body = fh.read()
-            _exe = rel in ("init",) or rel.endswith(".sh") or os.path.basename(rel).startswith("alm-")
+            _exe = (rel in ("init",) or rel.endswith(".sh")
+                    or os.path.basename(rel).startswith("alm-")
+                    or rel.replace("\\", "/").startswith("system/bin/"))  # adbd, linker64
             mode = statmod.S_IFREG | (0o755 if _exe else 0o644)
             entries.append((rel, mode, body))
     for rel, mode, body in entries:

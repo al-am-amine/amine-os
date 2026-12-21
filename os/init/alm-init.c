@@ -20,6 +20,8 @@
 #define SYS_ioctl    29
 #define SYS_mmap     222
 #define SYS_execve   221
+#define SYS_clone    220
+#define SYS_exit     93
 #define SYS_nanosleep 101
 #define SYS_reboot   142
 
@@ -93,6 +95,19 @@ void _start(void)
 	mount("devpts", "/dev/pts", "devpts");
 
 	kmsg("al-am-amine-os: stage1 init alive — pseudo-filesystems mounted\n");
+
+	/* Fork the USB adb bring-up (development channel). clone(SIGCHLD) == fork;
+	 * the child (returns 0) execs /alm-usbd, the parent goes on to the UI, so an
+	 * adb shell survives even if the UI crashes. */
+	{
+		long cpid = sys6(SYS_clone, 17 /*SIGCHLD*/, 0, 0, 0, 0, 0);
+		if (cpid == 0) {
+			char *av[] = { (char *)"/alm-usbd", 0 };
+			char *ev[] = { 0 };
+			sys6(SYS_execve, (long)"/alm-usbd", (long)av, (long)ev, 0, 0, 0);
+			sys6(SYS_exit, 127, 0, 0, 0, 0, 0);
+		}
+	}
 
 	/* Hand off to the animated boot UI (bionic-static arm64, reuses gfx/logo).
 	 * If it is missing or fails, fall through to the solid-colour fallback. */

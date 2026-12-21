@@ -82,14 +82,18 @@ int ui_init(void) {
   if (fb_open(&U.fb)) return -1;
   DIR *d = opendir("/dev/input");
   struct dirent *e;
+  int dbg_dir = d != 0, dbg_seen = 0, dbg_fail = 0;
+  char dbg_name[8][48] = {{0}};
   while (d && (e = readdir(d)) && ndev < MAXDEV) {
     if (strncmp(e->d_name, "event", 5)) continue;
+    dbg_seen++;
     char p[64];
     snprintf(p, sizeof p, "/dev/input/%s", e->d_name);
     char name[64] = {0};
     int fd = open(p, O_RDONLY | O_NONBLOCK);
-    if (fd < 0) continue;
+    if (fd < 0) { dbg_fail++; continue; }
     ioctl(fd, EVIOCGNAME(sizeof name), name);
+    if (ndev < 8) snprintf(dbg_name[ndev], 48, "%s:%s", e->d_name, name);
     if (strstr(name, "accelerometer")) { close(fd); continue; } /* handled by motion.c */
     /* Android evdev: the kernel holds a wakelock while events wait unread, so a
      * key that wakes the suspended phone is never lost before we read it */
@@ -99,6 +103,17 @@ int ui_init(void) {
     ndev++;
   }
   if (d) closedir(d);
+  if (access("/res/almdbg", F_OK) == 0) { /* on-screen input diagnostic (debug builds) */
+    char line[96];
+    fill(&U.fb, rgb(10, 12, 18));
+    snprintf(line, sizeof line, "/dev/input %s  nodes=%d  open=%d  fail=%d",
+             dbg_dir ? "OK" : "MISSING", dbg_seen, ndev, dbg_fail);
+    text_center(&U.fb, 0, 26, 140, line, rgb(120, 230, 160), 255);
+    for (int i = 0; i < ndev && i < 8; i++)
+      text_center(&U.fb, 0, 22, 190 + i * 40, dbg_name[i], rgb(220, 220, 230), 255);
+    fb_present(&U.fb);
+    usleep(2500000);
+  }
   U.screen_on = 1;
   U.off_wait_ms = -1;
   U.last_input = now_ms();
