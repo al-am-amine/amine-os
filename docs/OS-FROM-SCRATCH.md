@@ -13,6 +13,17 @@ accepted (test phone). Reuse existing RE / 20-partition backup / Kali / crypto �
 - Stock downstream kernel: **Linux 4.9.148** (Android, EMUI9). Current OS = LineageOS 21 GSI on stock kernel.
 - Partitions: kernel(p31, raw arm64 Image ~13 MB, no ramdisk), recovery_ramdisk(p33, gzip ramdisk-only boot img hdr v0), system(p52), userdata(p59), vendor, dts, dtb. NEVER touch: modem*, oeminfo(p8), teeos(p24), trustfirmware(p25), nvme(p7), secure_storage(p13), persist(p16), frp(p4). 20-partition sha256 backup in backup-device/partitions/.
 - Windows fastboot driver gotcha: WinUsb + DeviceInterfaceGUIDs (see memory/project-nova3e-os).
+  adb gotcha (measured): when Windows binds the ADB iface (VID_12D1&PID_103A) to generic winusb.inf, adb sees nothing. Fix (admin): add MultiString `DeviceInterfaceGUIDs={f72fe0d4-cbcb-407d-8814-9ed673d0dd6b}` under that device's `Device Parameters`, then replug.
+
+## 1b. MEASURED kernel-interface probe (2026-12-21, adb root, stock kernel) — DECIDES the OS design
+Everything our non-Android userland needs is already in the stock kernel. Verified via /proc/config.gz (saved backup-device/probe/config.gz) and /dev:
+- Kernel 4.9.148. Normal-boot cmdline: `skip_initramfs root=PARTUUID=f9f21f33-… init=/init console=ttyS0 androidboot.hardware=hi6250 … bootlock=unlocked userlock=unlocked verifiedbootstate=orange`. So stock Android boots **system-as-root** (skip_initramfs). To boot OUR OS: supply a boot image whose cmdline DROPS `skip_initramfs` → kernel runs our initramfs `/init` (alm-init). `console=ttyS0` is a physical UART (testpoint), not USB.
+- Config: CONFIG_BLK_DEV_INITRD=y (initramfs OK), DEVTMPFS=y, FB=y, INPUT_EVDEV=y, UNIX98_PTYS=y, OVERLAY_FS=y, SQUASHFS=y, EXT4_FS=y, F2FS_FS=y, TMPFS=y, BINFMT_ELF=y. (DEVTMPFS_MOUNT not set → our init must mount /dev itself — it does.)
+- **Display = fbdev**: /dev/fb0,fb1,fb2 (major 29). NO /dev/dri → no DRM/KMS. Draw via /dev/fb0 mmap. The old OS's fbdev gfx.c/ui.c port almost directly.
+- **Touch = evdev** /dev/input/event4 (huawei,ts_kit). Keys: event0 hisi_gpio_key, event1 hisi_on. Fingerprint: event2. Headset: event3.
+- **Audio = ALSA**: controlC0, pcmC0D0p/c … → use tinyalsa.
+- **Wi-Fi**: wlan0 present + CONFIG_CFG80211=y, module cfg80211 loaded; combo chip hi1102 → drive with nl80211 + wpa_supplicant (expected to work). Modem data ifaces rmnet* exist but need the proprietary RIL → cellular calls remain out of scope.
+- Honest ceiling CONFIRMED on hardware: screen + touch + keys + audio + Wi-Fi + terminal/Kali + vault/UI all drivable by our own Linux userland on the stock kernel. No calls, camera unproven.
 
 ## 2. Honest feasibility (sourced, 2026-12-21)
 **"Own kernel from scratch / drive hardware by reverse-engineering the motherboard schematic": not realistic.**
